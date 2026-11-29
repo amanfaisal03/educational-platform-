@@ -38,7 +38,8 @@
             </div>
 
             <div class="dashboard-course-grid">
-                {% for course in courses if course.id in enrolled_course_ids %}
+                {% set expired_ids = expired_course_ids | default([]) %}
+                {% for course in courses if course.id in enrolled_course_ids or course.id in expired_ids %}
                     <article class="dashboard-course-card">
                         <div class="dashboard-course-art" aria-hidden="true">
                             <svg viewBox="0 0 32 32" width="36" height="36" fill="none" stroke="currentColor" stroke-width="1.6">
@@ -51,9 +52,16 @@
                                 <span class="dashboard-course-grade">{{ course.grade.name }}</span>
                             {% endif %}
                             <h3 dir="auto">{{ course.name }}</h3>
-                            <a class="dashboard-continue" href="/api/v1/student/courses/{{ course.id }}/units">
-                                متابعة التعلّم <span aria-hidden="true">←</span>
-                            </a>
+                            {% if course.id in expired_ids %}
+                                <p>انتهى اشتراكك في هذه الدورة.</p>
+                                <form class="inline-form" action="/api/v1/student/buy-course/{{ course.id }}" method="post">
+                                    <button class="dashboard-button" type="submit">ادفع لتجديد الاشتراك</button>
+                                </form>
+                            {% else %}
+                                <a class="dashboard-continue" href="/api/v1/student/courses/{{ course.id }}/units">
+                                    متابعة التعلّم <span aria-hidden="true">←</span>
+                                </a>
+                            {% endif %}
                         </div>
                     </article>
                 {% else %}

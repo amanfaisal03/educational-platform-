@@ -68,7 +68,7 @@ class MaterialService(MaterialServiceContract):
             raise LessonNotFoundError(lesson_id)
 
         if student_id is not None:
-            if self.enrollments.get_enrollment(
+            if self.enrollments.get_active_enrollment(
                 student_id,
                 lesson.unit.course.id,
             ) is None:

@@ -3,7 +3,7 @@ from fastapi.responses import HTMLResponse, RedirectResponse
 from fastapi.templating import Jinja2Templates
 from modules.auth.services import get_auth_service, get_token_service, get_grade_service
 from modules.grade.grade_service import GradeService
-from modules.Config import settings
+from Config import settings
 from modules.auth.schemas import LoginRequest, StudentRegistrationRequest
 from modules.auth.service  import AuthService
 from modules.exceptions import InvalidCredentialsError, UserAlreadyExistsError, GradeNotFoundError

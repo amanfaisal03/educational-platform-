@@ -19,6 +19,17 @@ services:
       timeout: 5s
       retries: 10
 
+  redis:
+    image: redis:7-alpine
+    restart: unless-stopped
+    ports:
+      - "127.0.0.1:6380:6379"
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
   backend:
     build:
       context: .
@@ -28,6 +39,8 @@ services:
     environment:
       database_url: postgresql+psycopg2://platform_user:platform_password@postgres:5432/platformdb
       SECURE_COOKIES: "false"
+      CELERY_BROKER_URL: redis://redis:6379/0
+      CELERY_RESULT_BACKEND: redis://redis:6379/1
     volumes:
       - ./templates:/app/templates:ro
       - ./static:/app/static:ro
@@ -35,6 +48,40 @@ services:
     depends_on:
       postgres:
         condition: service_healthy
+
+  celery-worker:
+    build: .
+    env_file:
+      - .env
+    environment:
+      database_url: postgresql+psycopg2://platform_user:platform_password@postgres:5432/platformdb
+      CELERY_BROKER_URL: redis://redis:6379/0
+      CELERY_RESULT_BACKEND: redis://redis:6379/1
+    command: celery -A celery_app:celery_app worker --loglevel=info
+    restart: unless-stopped
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+      backend:
+        condition: service_started
+
+  celery-beat:
+    build: .
+    env_file:
+      - .env
+    environment:
+      database_url: postgresql+psycopg2://platform_user:platform_password@postgres:5432/platformdb
+      CELERY_BROKER_URL: redis://redis:6379/0
+      CELERY_RESULT_BACKEND: redis://redis:6379/1
+    command: celery -A celery_app:celery_app beat --loglevel=info
+    restart: unless-stopped
+    depends_on:
+      redis:
+        condition: service_healthy
+      celery-worker:
+        condition: service_started
 
   frontend:
     image: nginx:1.27-alpine

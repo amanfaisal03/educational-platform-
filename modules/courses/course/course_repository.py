@@ -24,7 +24,7 @@ class CourseRepository:
         return self.db.query(Course).filter(Course.is_active.is_(True)).count()
 
     def get_course_by_id(self, course_id: int) -> Course | None:
-        return self.db.query(Course).filter(Course.id == course_id ,Course.is_active.is_(True)).first()
+        return self.db.query(Course).filter(Course.id == course_id ,Course.is_active.is_(True) ).first()
 
     def get_course_for_player(self, course_id: int) -> Course | None:
         return (

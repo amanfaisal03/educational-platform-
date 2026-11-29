@@ -5,7 +5,7 @@ from debug_toolbar.settings import DebugToolbarSettings
 
 from apis.materials import admin_router
 from apis.auth import auth_router
-from modules.Config import settings
+from Config import settings
 
 from fastapi import APIRouter
 

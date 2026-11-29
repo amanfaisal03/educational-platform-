@@ -2,7 +2,7 @@ from contextlib import contextmanager
 from typing import Generator
 from sqlalchemy import create_engine
 from sqlalchemy.orm import sessionmaker,Session
-from modules.Config import settings
+from Config import settings
 
 engine = create_engine(settings.database_url)
 

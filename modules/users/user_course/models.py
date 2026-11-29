@@ -1,4 +1,4 @@
-from sqlalchemy import Column, ForeignKey, Integer, UniqueConstraint
+from sqlalchemy import Column, DateTime, ForeignKey, Integer, String, UniqueConstraint
 from sqlalchemy.orm import relationship
 
 from modules.base import Base
@@ -25,6 +25,8 @@ class UserCourse(Base):
         ForeignKey("courses.id", ondelete="CASCADE"),
         nullable=False,
     )
+    status = Column(String(20), nullable=False, server_default="active")
+    expires_at = Column(DateTime, nullable=False)
 
     user = relationship("User", back_populates="courses")
     course = relationship("Course", back_populates="users")

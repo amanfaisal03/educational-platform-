@@ -11,3 +11,5 @@ python-jose[cryptography]==3.3.0
 argon2-cffi==25.1.0
 passlib==1.7.4
 fastapi-debug-toolbar==0.6.3
+celerybeat-redis==0.1.5
+celery[redis]==5.7.0

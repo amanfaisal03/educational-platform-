@@ -43,12 +43,14 @@ def display_my_courses(
     course_service: CourseService = Depends(get_course_service),
 ):
     enrolled_courses = enrollment_service.list_courses_for_student(student.id)
+    expired_course = enrollment_service.list_expired_courses_for_student(student.id)
     return templates.TemplateResponse(
         request=request,
         name="student/mycourses.html",
         context={
             "courses": course_service.list_courses(),
             "enrolled_course_ids": {course.id for course in enrolled_courses},
+            "expired_course_ids":{course.id for course in expired_course},
         },
     )
 

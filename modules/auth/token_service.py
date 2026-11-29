@@ -3,7 +3,7 @@ import datetime
 from jose import JWTError, jwt
 from jose.exceptions import ExpiredSignatureError
 
-from modules.Config import settings
+from Config import settings
 from modules.auth.schemas import TokenData
 from modules.exceptions import ExpiredTokenError, InvalidTokenError, MissingTokenSubjectError
 

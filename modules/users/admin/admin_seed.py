@@ -1,7 +1,7 @@
 from modules.database import SessionLocal
 from sqlalchemy import select
 
-from modules.Config import settings
+from Config import settings
 from modules.auth.password_hasher import hash_password
 from modules.users.student.models import User
 

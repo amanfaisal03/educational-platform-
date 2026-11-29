@@ -7,7 +7,7 @@ from sqlalchemy.orm import Session
 
 from modules.users.repository import UserRepository
 from modules.auth.schemas import LoginRequest, StudentRegistrationRequest, TokenData
-from modules.Config import settings
+from Config import settings
 from modules.auth.password_hasher import hash_password, verify_password
 from modules.database import get_db_session
 from modules.exceptions import (
