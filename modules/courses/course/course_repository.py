@@ -1,4 +1,4 @@
-from sqlalchemy.orm import Session, selectinload
+from sqlalchemy.orm import Session, joinedload, selectinload
 
 from modules.courses.course.models import Course
 from modules.courses.unit.models import Unit
@@ -14,6 +14,7 @@ class CourseRepository:
         query = (
             self.db.query(Course)
             .filter(Course.is_active.is_(True))
+            .options(joinedload(Course.grade))
             .order_by(Course.id)
         )
         if limit is not None:

@@ -92,14 +92,18 @@ def display_unit_lessons(
     request: Request,
     unit_id: int,
     service: UnitService = Depends(get_unit_service),
+    course_service: CourseService = Depends(get_course_service),
 ):
     try:
         unit = service.get_unit(unit_id)
-        lessons = unit.lessons
     except UnitNotFoundError:
         raise HTTPException(status_code=404, detail="Unit not found")
+    try:
+        course = course_service.get_course_for_player(unit.course_id)
+    except CourseNotFoundError:
+        raise HTTPException(status_code=404, detail="Course not found")
     return templates.TemplateResponse(
         request=request,
         name="student/lessons.html",
-        context={"unit": unit, "lessons": lessons},
+        context={"learning_course": course, "initial_unit_id": unit.id},
     )
