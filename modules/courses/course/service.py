@@ -11,14 +11,19 @@ class CourseService:
     def list_courses(self) -> list[Course]:
         return self.courses.list_courses()
 
-    def list_courses_paginated(self, page: int, per_page: int) -> tuple[list[Course], int, int]:
-        total = self.courses.count_courses()
+    def list_courses_paginated(
+        self, page: int, per_page: int, *,
+        search: str = "", grade_id: int | None = None,
+    ) -> tuple[list[Course], int, int]:
+        total = self.courses.count_courses(search=search, grade_id=grade_id)
         page, total_pages, offset =pagination.calculate_pagination(
             total, page, per_page
         )
         courses = self.courses.list_courses(
             limit=per_page,
             offset=offset,
+            search=search,
+            grade_id=grade_id,
         )
         return courses, page, total_pages
 

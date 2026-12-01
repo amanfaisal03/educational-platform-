@@ -1,7 +1,6 @@
 from modules.courses.lesson.models import Lesson
-from modules.courses.material.models import Material
 from modules.courses.unit.models import Unit
-from sqlalchemy.orm import Session, selectinload
+from sqlalchemy.orm import Session
 
 
 class LessonRepository:
@@ -33,16 +32,6 @@ class LessonRepository:
                 Lesson.unit_id == unit_id,
                 Lesson.is_active.is_(True),
                 Lesson.unit.has(Unit.is_active.is_(True)),
-            )
-            .options(
-                selectinload(Lesson.materials.and_(Material.is_active.is_(True)))
-                .load_only(
-                    Material.id,
-                    Material.lesson_id,
-                    Material.type,
-                    Material.is_active,
-                    raiseload=True,
-                )
             )
             .order_by(Lesson.id)
         )

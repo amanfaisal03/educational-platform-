@@ -5,7 +5,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <title>جميع الدورات | درب</title>
     <link rel="stylesheet" href="/static/styles.css">
-    <link rel="stylesheet" href="/static/student-dashboard.css">
+    <link rel="stylesheet" href="/static/student-dashboard.css?v=catalog-filters-3">
 </head>
 <body class="student-dashboard">
     <header class="dashboard-header">
@@ -25,6 +25,17 @@
             <p>اختر دورة وابدأ التعلّم.</p>
         </div>
 
+        {% if grade_id is not none %}
+        <div class="catalog-filters">
+            <form method="get" action="{{ request.url.path }}" role="search">
+                <input type="search" name="q" value="{{ search }}" aria-label="البحث باسم الدورة" placeholder="ابحث عن كورس">
+                <button class="catalog-search-button" type="submit" aria-label="بحث" title="بحث">
+                    <span aria-hidden="true"></span>
+                </button>
+            </form>
+        </div>
+        {% endif %}
+
         <div class="dashboard-course-grid">
             {% for course in courses %}
                 <article class="dashboard-course-card">
@@ -43,8 +54,14 @@
                 </article>
             {% else %}
                 <div class="dashboard-empty">
-                    <h2>لا توجد دورات متاحة حالياً</h2>
-                    <p>تحقق لاحقاً لاستكشاف دورات جديدة.</p>
+                    {% if grade_id is none %}
+                        <h2>لم يُحدَّد صفّك الدراسي بعد</h2>
+                    {% elif search %}
+                        <h2>لا توجد دورات تطابق البحث</h2>
+                    {% else %}
+                        <h2>لا توجد دورات متاحة لصفّك حالياً</h2>
+                        <p>تحقق لاحقاً لاستكشاف دورات جديدة.</p>
+                    {% endif %}
                 </div>
             {% endfor %}
         </div>

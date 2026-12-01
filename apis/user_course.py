@@ -5,7 +5,11 @@ from starlette import status
 from starlette.responses import RedirectResponse
 
 from modules.auth.authorization import require_student
-from modules.auth.services import get_course_service, get_enrollment_service, get_unit_service
+from modules.auth.services import (
+    get_course_service,
+    get_enrollment_service,
+    get_unit_service,
+)
 from modules.courses.unit.service import UnitService
 from modules.users.student.models import User
 from modules.courses.course.service import CourseService
@@ -25,13 +29,27 @@ templates = Jinja2Templates(directory="templates")
 def display_all_courses(
     request: Request,
     page: int = Query(1, ge=1),
+    q: str = "",
+    student: User = Depends(require_student),
     service: CourseService = Depends(get_course_service),
 ):
-    courses, page, total_pages = service.list_courses_paginated(page, per_page=6)
+    search = q.strip()
+    grade_id = student.grade_id
+    courses, total_pages = [], 1
+    if grade_id is not None:
+        courses, page, total_pages = service.list_courses_paginated(
+            page, per_page=6, search=search, grade_id=grade_id
+        )
     return templates.TemplateResponse(
         request=request,
         name="student/allcourses.html",
-        context={"courses": courses, "page": page, "total_pages": total_pages},
+        context={
+            "courses": courses,
+            "page": page,
+            "total_pages": total_pages,
+            "search": search,
+            "grade_id": grade_id,
+        },
     )
 
 
