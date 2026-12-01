@@ -4,8 +4,8 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <title>{{ learning_course.name }} | درب</title>
-    <link rel="stylesheet" href="/static/course-player.css">
-    <script src="/static/course-player.js" defer></script>
+    <link rel="stylesheet" href="{{ url_for('static', path='/course-player.css').path }}?v=lesson-outline-1">
+    <script src="{{ url_for('static', path='/course-player.js').path }}?v=lesson-outline-1" defer></script>
 </head>
 <body>
     <header class="course-header">
@@ -18,33 +18,73 @@
             <span id="progress-label">0% مكتمل</span>
         </div>
     </header>
-    <div class="course-layout" data-initial-unit="{{ initial_unit_id | default('') }}">
-        <aside class="course-outline" aria-label="محتوى الدورة">
-            {% for course_unit in learning_course.units if course_unit.is_active %}
-                <section class="outline-unit">
-                    <span class="unit-label">الوحدة {{ loop.index }}</span>
-                    <h2>{{ course_unit.title }}</h2>
-                    {% for lesson in course_unit.lessons if lesson.is_active %}
-                        {% set materials = lesson.materials | selectattr('is_active') | list %}
-                        {% set videos = materials | selectattr('type', 'equalto', 'video') | list %}
-                        {% set pdfs = materials | selectattr('type', 'equalto', 'pdf') | list %}
-                        <button class="lesson-item" type="button"
-                                data-lesson-id="{{ lesson.id }}" data-unit-id="{{ course_unit.id }}"
-                                data-unit-title="{{ course_unit.title }}" data-title="{{ lesson.title }}"
-                                data-video="{{ '/api/v1/student/lessons/' ~ lesson.id ~ '/video' if videos else '' }}"
-                                data-pdf="{{ '/api/v1/student/lessons/' ~ lesson.id ~ '/pdf' if pdfs else '' }}"
-                                aria-pressed="false">
-                            <span class="lesson-icon" aria-hidden="true">{{ '▶' if videos else '▤' }}</span>
-                            <span class="lesson-name">{{ lesson.title }}</span>
-                            <span class="lesson-type">{{ 'فيديو + PDF' if videos and pdfs else ('فيديو' if videos else ('PDF' if pdfs else 'قريباً')) }}</span>
-                            <span class="lesson-complete" hidden aria-label="مكتمل">✓</span>
-                        </button>
-                    {% else %}
-                        <p class="outline-empty">لا توجد دروس في هذه الوحدة بعد.</p>
+    <div class="course-layout">
+        <aside class="course-outline" aria-labelledby="outline-title" data-initial-unit="{{ initial_unit_id | default('') }}">
+            {% set units = learning_course.units | selectattr('is_active') | list %}
+            <div class="outline-heading">
+                <h2 id="outline-title">محتوى الدورة والدروس</h2>
+                <span>{{ units | length }} وحدات</span>
+            </div>
+            {% if units %}
+<!--                <input id="outline-search" type="search" aria-label="ابحث عن وحدة أو درس"-->
+<!--                       placeholder="ابحث عن وحدة أو درس..." hidden>-->
+<!--                <p id="outline-no-results" role="status" hidden>لا توجد نتائج مطابقة.</p>-->
+            {% endif %}
+            {% for unit_group in units | batch(10) %}
+                {% set unit_start = loop.index0 * 10 %}
+                <details class="outline-group unit-group">
+                    <summary>الوحدات <bdi>{{ unit_start + 1 }}–{{ unit_start + unit_group | length }}</bdi></summary>
+                    {% for unit in unit_group %}
+                        {% set unit_number = unit_start + loop.index %}
+                        <details class="outline-unit">
+                            <summary><span class="unit-icon" aria-hidden="true"></span><span>الوحدة {{ unit_number }}: <bdi>{{ unit.title }}</bdi></span></summary>
+                            {% set lessons = unit.lessons | selectattr('is_active') | list %}
+                            {% for lesson_group in lessons | batch(10) %}
+                                {% set lesson_start = loop.index0 * 10 %}
+                                <details class="outline-group lesson-group">
+                                    <summary>الدروس <bdi>{{ lesson_start + 1 }}–{{ lesson_start + lesson_group | length }}</bdi></summary>
+                                    {% for lesson in lesson_group %}
+                                        {% set materials = lesson.materials | selectattr('is_active') | list %}
+                                        {% set videos = materials | selectattr('type', 'equalto', 'video') | list %}
+                                        {% set pdfs = materials | selectattr('type', 'equalto', 'pdf') | list %}
+                                        <details class="lesson-item" data-lesson-id="{{ lesson.id }}"
+                                                data-unit-id="{{ unit.id }}" data-unit-title="{{ unit.title }}" data-title="{{ lesson.title }}"
+                                                data-video="{{ '/api/v1/student/lessons/' ~ lesson.id ~ '/video' if videos else '' }}"
+                                                data-pdf="{{ '/api/v1/student/lessons/' ~ lesson.id ~ '/pdf' if pdfs else '' }}">
+                                            <summary>
+                                                <span class="lesson-name"><bdi>{{ lesson.title }}</bdi></span>
+                                                <span class="lesson-progress" aria-label="غير مكتمل">0%</span>
+                                            </summary>
+                                            <div class="lesson-materials">
+                                                {% if videos %}
+                                                    <button class="outline-material" type="button" data-material="video" aria-pressed="false">
+                                                        <span class="material-icon" aria-hidden="true">▶</span>
+                                                        <span>مشاهدة الدرس</span>
+                                                        <span class="material-type">فيديو</span>
+                                                    </button>
+                                                {% endif %}
+                                                {% if pdfs %}
+                                                    <button class="outline-material" type="button" data-material="pdf" aria-pressed="false">
+                                                        <span class="material-icon" aria-hidden="true">▤</span>
+                                                        <span>ملف الدرس</span>
+                                                        <span class="material-type">PDF</span>
+                                                    </button>
+                                                {% endif %}
+                                                {% if not videos and not pdfs %}
+                                                    <p class="outline-empty">لم تُضف مواد لهذا الدرس بعد.</p>
+                                                {% endif %}
+                                            </div>
+                                        </details>
+                                    {% endfor %}
+                                </details>
+                            {% else %}
+                                <p class="outline-empty">لا توجد دروس في هذه الوحدة.</p>
+                            {% endfor %}
+                        </details>
                     {% endfor %}
-                </section>
+                </details>
             {% else %}
-                <p class="outline-empty">سيُضاف محتوى الدورة قريباً.</p>
+                <p class="outline-empty">لا توجد وحدات بعد.</p>
             {% endfor %}
         </aside>
         <main class="lesson-workspace">
