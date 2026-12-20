@@ -1,0 +1,74 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>جميع الدورات | درب</title>
+    <link rel="stylesheet" href="/static/styles.css">
+    <link rel="stylesheet" href="/static/student-dashboard.css?v=catalog-filters-3">
+</head>
+<body class="student-dashboard">
+    <header class="dashboard-header">
+        <a class="dashboard-brand" href="/api/v1/student/mycourses" aria-label="الرئيسية">
+            <span class="dashboard-brand-icon" aria-hidden="true">✦</span>
+            <span>درب</span>
+        </a>
+        <nav class="dashboard-nav" aria-label="التنقل الرئيسي">
+            <a href="/api/v1/student/mycourses">دوراتي</a>
+            <a href="/api/v1/auth/signout">تسجيل الخروج</a>
+        </nav>
+    </header>
+
+    <main>
+        <div class="dashboard-welcome">
+            <h1>جميع الدورات</h1>
+            <p>اختر دورة وابدأ التعلّم.</p>
+        </div>
+
+        {% if grade_id is not none %}
+        <div class="catalog-filters">
+            <form method="get" action="{{ request.url.path }}" role="search">
+                <input type="search" name="q" value="{{ search }}" aria-label="البحث باسم الدورة" placeholder="ابحث عن كورس">
+                <button class="catalog-search-button" type="submit" aria-label="بحث" title="بحث">
+                    <span aria-hidden="true"></span>
+                </button>
+            </form>
+        </div>
+        {% endif %}
+
+        <div class="dashboard-course-grid">
+            {% for course in courses %}
+                <article class="dashboard-course-card">
+                    <div class="dashboard-course-info">
+                        {% if course.grade %}
+                            <span class="dashboard-course-grade">{{ course.grade.name }}</span>
+                        {% endif %}
+                        <h2>{{ course.name }}</h2>
+                        <div class="course-catalog-actions">
+                            <form class="inline-form" action="/api/v1/student/buy-course/{{ course.id }}" method="post">
+                                <button class="dashboard-button" type="submit">انضمام للدورة</button>
+                            </form>
+                            <a href="/api/v1/student/courses/{{ course.id }}/units">عرض الوحدات</a>
+                        </div>
+                    </div>
+                </article>
+            {% else %}
+                <div class="dashboard-empty">
+                    {% if grade_id is none %}
+                        <h2>لم يُحدَّد صفّك الدراسي بعد</h2>
+                    {% elif search %}
+                        <h2>لا توجد دورات تطابق البحث</h2>
+                    {% else %}
+                        <h2>لا توجد دورات متاحة لصفّك حالياً</h2>
+                        <p>تحقق لاحقاً لاستكشاف دورات جديدة.</p>
+                    {% endif %}
+                </div>
+            {% endfor %}
+        </div>
+
+        <div dir="ltr" lang="en">
+            {% include 'partials/pagination.html' %}
+        </div>
+    </main>
+</body>
+</html>
