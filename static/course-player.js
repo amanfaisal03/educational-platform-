@@ -2,7 +2,6 @@
     'use strict';
     const outline = document.querySelector('.course-outline');
     const lessons = [...outline.querySelectorAll('.lesson-item')];
-    const search = document.getElementById('outline-search');
     const video = document.getElementById('lesson-video');
     const pdf = document.getElementById('lesson-pdf');
     const play = document.getElementById('play-button');
@@ -16,49 +15,14 @@
     let selected = -1;
     let mode = '';
 
-    if (search) {
-        const groups = [...outline.querySelectorAll('details')];
-        const unitGroups = outline.querySelectorAll('.unit-group');
-        const noResults = document.getElementById('outline-no-results');
-        let openBeforeSearch;
+    let pdfUrl;
+    let pdfRequest;
 
-        search.hidden = false;
-        search.addEventListener('input', () => {
-            const query = search.value.trim().toLocaleLowerCase();
-            if (!query) {
-                groups.forEach(item => { item.hidden = false; });
-                openBeforeSearch?.forEach((open, group) => { group.open = open; });
-                openBeforeSearch = undefined;
-                noResults.hidden = true;
-                return;
-            }
-
-            openBeforeSearch ??= new Map(groups.map(group => [group, group.open]));
-            unitGroups.forEach(group => {
-                const units = [...group.querySelectorAll('.outline-unit')];
-                units.forEach(unit => {
-                    const unitMatches = unit.firstElementChild.textContent.toLocaleLowerCase().includes(query);
-                    const lessonGroups = [...unit.querySelectorAll('.lesson-group')];
-                    lessonGroups.forEach(lessonGroup => {
-                        const items = [...lessonGroup.querySelectorAll('.lesson-item')];
-                        items.forEach(item => {
-                            item.hidden = !unitMatches && !item.dataset.title.toLocaleLowerCase().includes(query);
-                        });
-                        lessonGroup.hidden = items.every(item => item.hidden);
-                        lessonGroup.open = !lessonGroup.hidden;
-                    });
-                    unit.hidden = !unitMatches && lessonGroups.every(lessonGroup => lessonGroup.hidden);
-                    unit.open = !unit.hidden;
-                });
-                group.hidden = units.every(unit => unit.hidden);
-                group.open = !group.hidden;
-            });
-            noResults.hidden = [...unitGroups].some(group => !group.hidden);
-        });
-    }
-
-    function displayMaterial(type) {
+    async function displayMaterial(type) {
+        pdfRequest?.abort();
+        if (pdfUrl) URL.revokeObjectURL(pdfUrl);
         const lesson = lessons[selected]?.dataset;
+        openPdf.hidden = true;
         mode = type;
         video.pause();
         video.hidden = type !== 'video';
@@ -77,8 +41,26 @@
         } else {
             video.removeAttribute('src');
             video.load();
-            if (type === 'pdf') pdf.src = lesson.pdf;
-            else message.textContent = 'لم تُضف مواد لهذا الدرس بعد.';
+            if (type !== 'pdf') return;
+            pdfRequest = new AbortController();
+            const { signal } = pdfRequest;
+            try {
+                const response = await fetch(lesson.pdf, { signal });
+                if (!response.ok || !response.headers.get('content-type')?.includes('application/pdf')) {
+                    throw new Error();
+                }
+                const file = await response.blob();
+                if (signal.aborted) return;
+                pdfUrl = URL.createObjectURL(file);
+                pdf.src = pdfUrl;
+                openPdf.href = pdfUrl;
+                openPdf.hidden = false;
+            } catch {
+                if (signal.aborted) return;
+                pdf.hidden = true;
+                message.hidden = false;
+                message.textContent = 'ملف PDF غير متاح لهذا الدرس أو تعذّر تحميله.';
+            }
         }
     }
 
@@ -93,16 +75,7 @@
         item.setAttribute('aria-current', 'true');
         selected = index;
         const lesson = item.dataset;
-        if (reveal) {
-            if (item.hidden) {
-                search.value = '';
-                search.dispatchEvent(new Event('input'));
-            }
-            item.closest('.unit-group').open = true;
-            item.closest('.outline-unit').open = true;
-            item.closest('.lesson-group').open = true;
-            item.open = true;
-        }
+        if (reveal) item.open = true;
         document.getElementById('lesson-title').textContent = lesson.title ?? 'محتوى الدورة';
         document.getElementById('unit-title').textContent = lesson.unitTitle ?? '';
         previous.disabled = index <= 0;
@@ -110,10 +83,12 @@
         complete.textContent = index === lessons.length - 1 ? 'إنهاء الدرس' : 'إنهاء الدرس والتالي';
         showVideo.hidden = !lesson.video;
         showPdf.hidden = !lesson.pdf;
-        openPdf.hidden = !lesson.pdf;
-        if (lesson.pdf) openPdf.href = lesson.pdf;
-        else openPdf.removeAttribute('href');
-        displayMaterial(material ?? (lesson.video ? 'video' : (lesson.pdf ? 'pdf' : '')));
+        openPdf.hidden = true;
+        if (material) displayMaterial(material);
+        else {
+            displayMaterial('');
+            message.textContent = 'اختر الفيديو أو ملف PDF لعرض الدرس.';
+        }
     }
 
     lessons.forEach((lesson, index) => {
@@ -160,9 +135,4 @@
         if (selected < lessons.length - 1) selectLesson(selected + 1);
         else { complete.textContent = 'تم إنهاء الدرس ✓'; complete.disabled = true; }
     });
-    const initialUnit = outline.dataset.initialUnit;
-    const initialIndex = initialUnit
-        ? lessons.findIndex(lesson => lesson.dataset.unitId === initialUnit)
-        : 0;
-    selectLesson(initialIndex, Boolean(initialUnit));
 })();

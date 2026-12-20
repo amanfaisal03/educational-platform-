@@ -8,13 +8,15 @@ from modules.auth.authorization import require_student
 from modules.auth.services import (
     get_course_service,
     get_enrollment_service,
-    get_unit_service,
+    get_unit_service, get_lesson_service,
 )
+from modules.courses.lesson.service import LessonService
 from modules.courses.unit.service import UnitService
 from modules.users.student.models import User
 from modules.courses.course.service import CourseService
 from modules.users.user_course.enrollment_service import EnrollmentService
-from modules.exceptions import CourseNotFoundError, UnitNotFoundError
+from modules.exceptions import CourseAccessDeniedError, CourseNotFoundError, UnitNotFoundError
+
 
 
 student_courses_router = APIRouter(
@@ -38,7 +40,7 @@ def display_all_courses(
     courses, total_pages = [], 1
     if grade_id is not None:
         courses, page, total_pages = service.list_courses_paginated(
-            page, per_page=6, search=search, grade_id=grade_id
+            page, per_page=10, search=search, grade_id=grade_id
         )
     return templates.TemplateResponse(
         request=request,
@@ -93,35 +95,52 @@ def display_course_units(
     request: Request,
     course_id: int,
     service: CourseService = Depends(get_course_service),
+    unit_service: UnitService = Depends(get_unit_service),
+    page : int = Query(1, ge=1),
+
 ):
     try:
-        course = service.get_course_for_player(course_id)
-        units = course.units
+        course = service.get_course(course_id)
+        unit, page , total_pages,=unit_service.get_units_by_course_id_paginated(course.id , page=page , per_page=6)
     except CourseNotFoundError:
         raise HTTPException(status_code=404, detail="Course not found")
     return templates.TemplateResponse(
         request=request,
         name="student/units.html",
-        context={"course": course, "units": units},
+        context={
+            "course": course,
+            "units": unit,
+            "page": page,
+            "total_pages": total_pages,
+        },
     )
 
+
 @student_courses_router.get("/units/{unit_id}/lessons", response_class=HTMLResponse)
-def display_unit_lessons(
+def display_student_unit_lessons(
     request: Request,
     unit_id: int,
-    service: UnitService = Depends(get_unit_service),
-    course_service: CourseService = Depends(get_course_service),
+    student: User = Depends(require_student),
+    service: LessonService = Depends(get_lesson_service),
+    page: int = Query(1, ge=1),
 ):
+    per_page = 10
     try:
-        unit = service.get_unit(unit_id)
+        lessons, page, total_pages = service.get_student_lessons_paginated(
+            unit_id=unit_id, student_id=student.id, page=page, per_page=per_page,
+        )
+    except CourseAccessDeniedError:
+        raise HTTPException(status_code=403, detail="Course enrollment required")
     except UnitNotFoundError:
         raise HTTPException(status_code=404, detail="Unit not found")
-    try:
-        course = course_service.get_course_for_player(unit.course_id)
-    except CourseNotFoundError:
-        raise HTTPException(status_code=404, detail="Course not found")
+
     return templates.TemplateResponse(
         request=request,
         name="student/lessons.html",
-        context={"learning_course": course, "initial_unit_id": unit.id},
+        context={
+            "lessons": lessons,
+            "page": page,
+            "total_pages": total_pages,
+            "per_page": per_page,
+        },
     )

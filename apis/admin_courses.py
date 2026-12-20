@@ -36,7 +36,7 @@ def display_courses(
     service: CourseService = Depends(get_course_service),
     grade_service: GradeService = Depends(get_grade_service),
 ):
-    per_page = 6
+    per_page = 10
     courses, page, total_pages = service.list_courses_paginated(page, per_page)
 
     return templates.TemplateResponse(
@@ -121,7 +121,7 @@ def display_units(
 ):
     try:
         course = course.get_course(course_id)
-        per_page = 6
+        per_page = 10
         units, page, total_pages = service.get_units_by_course_id_paginated(
             course_id,
             page,
@@ -172,7 +172,7 @@ def display_admin_unit_lessons(
     page: int = Query(1, ge=1),
 ):
 
-    per_page = 6
+    per_page = 10
     try:
         unit = service.get_unit(unit_id)
         lessons, page, total_pages = service.get_lessons_by_unit_id_paginated(

@@ -24,6 +24,8 @@ class UserCourseRepository:
                 UserCourse.user_id == user_id,
                 UserCourse.course_id == course_id,
                 UserCourse.status == "active",
+                UserCourse.expires_at > func.now()
+
             )
             .first()
         )

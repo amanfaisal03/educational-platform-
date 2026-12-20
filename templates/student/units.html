@@ -1,2 +1,36 @@
-{% set learning_course = course %}
-{% include 'student/course-player.html' %}
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>{{ course.name }} | وحدات الدورة</title>
+    <link rel="stylesheet" href="/static/student-dashboard.css?v=2">
+</head>
+<body class="student-dashboard my-learning">
+    <header class="dashboard-header">
+        <a class="dashboard-brand" href="/api/v1/student/mycourses">← دوراتي</a>
+    </header>
+    <main class="dashboard-layout">
+        <section class="dashboard-content">
+            <h1>{{ course.name }}</h1>
+            <h2>وحدات الدورة</h2>
+            <div class="dashboard-course-grid">
+                {% for unit in units %}
+                    <a class="dashboard-button" href="/api/v1/student/units/{{ unit.id }}/lessons">
+                        {{ unit.title }}
+                    </a>
+                {% else %}
+                    <p>لا توجد وحدات بعد.</p>
+                {% endfor %}
+            </div>
+            {% if total_pages > 1 %}
+                <nav class="dashboard-section-heading" aria-label="صفحات الوحدات">
+                    {% if page > 1 %}<a href="?page={{ page - 1 }}">السابق</a>{% endif %}
+                    <span>صفحة {{ page }} من {{ total_pages }}</span>
+                    {% if page < total_pages %}<a href="?page={{ page + 1 }}">التالي</a>{% endif %}
+                </nav>
+            {% endif %}
+        </section>
+    </main>
+</body>
+</html>

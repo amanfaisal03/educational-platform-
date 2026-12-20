@@ -1,8 +1,13 @@
+from contextlib import asynccontextmanager
+
 from fastapi import FastAPI
 from fastapi.staticfiles import StaticFiles
 from debug_toolbar.middleware import DebugToolbarMiddleware
 from debug_toolbar.settings import DebugToolbarSettings
 
+from apis.admin_search import search_router
+from apis.student_search import search_router as student_search_router
+from modules.search.client import create_search_client
 from apis.materials import admin_router
 from apis.auth import auth_router
 from Config import settings
@@ -21,7 +26,15 @@ courses_router.include_router(admin_materials_router)
 courses_router.include_router(student_courses_router)
 courses_router.include_router(materials_router)
 
+@asynccontextmanager
+async def lifespan(app: FastAPI):
+    with create_search_client() as client:
+        app.state.elasticsearch = client
+        yield
+
+
 app = FastAPI(
+    lifespan=lifespan,
     title="Educational Platform API",
     description="API for managing courses, students, lessons, and authentication.",
     version="1.0.0",
@@ -55,6 +68,8 @@ app.include_router(auth_router)
 app.include_router(courses_router)
 app.include_router(admin_router)
 app.include_router(grades_router)
+app.include_router(search_router)
+app.include_router(student_search_router)
 
 
 @app.get("/api/v1/debug-toolbar/status", tags=["API v1 - Debug"])

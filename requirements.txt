@@ -13,3 +13,6 @@ passlib==1.7.4
 fastapi-debug-toolbar==0.6.3
 celerybeat-redis==0.1.5
 celery[redis]==5.7.0
+requests==2.34.2
+confluent-kafka==2.16.2
+elasticsearch==9.4.1

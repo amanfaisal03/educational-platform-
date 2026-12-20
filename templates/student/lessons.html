@@ -1,1 +1,34 @@
-{% include 'student/course-player.html' %}
+{% extends 'student/course-player.html' %}
+
+{% block outline %}
+    <div class="outline-heading">
+        <h2 id="outline-title">دروس الوحدة</h2>
+        {% if lessons %}
+            {% set start = (page - 1) * per_page %}
+            <bdi>{{ start + 1 }}–{{ start + lessons | length }}</bdi>
+        {% endif %}
+    </div>
+    {% for lesson in lessons %}
+        <details class="lesson-item" data-lesson-id="{{ lesson.id }}" data-title="{{ lesson.title }}"
+                 data-video="/api/v1/student/lessons/{{ lesson.id }}/video"
+                 data-pdf="/api/v1/student/lessons/{{ lesson.id }}/pdf">
+            <summary>
+                <span class="lesson-name"><bdi>{{ lesson.title }}</bdi></span>
+                <span class="lesson-progress" aria-label="غير مكتمل">0%</span>
+            </summary>
+            <div class="lesson-materials">
+                <button class="outline-material" type="button" data-material="video" aria-pressed="false">مشاهدة الفيديو</button>
+                <button class="outline-material" type="button" data-material="pdf" aria-pressed="false">عرض ملف PDF</button>
+            </div>
+        </details>
+    {% else %}
+        <p class="outline-empty">لا توجد دروس في هذه الوحدة.</p>
+    {% endfor %}
+    {% if total_pages > 1 %}
+        <nav class="outline-heading" aria-label="صفحات الدروس">
+            {% if page > 1 %}<a href="?page={{ page - 1 }}">السابق</a>{% endif %}
+            <span>صفحة {{ page }} من {{ total_pages }}</span>
+            {% if page < total_pages %}<a href="?page={{ page + 1 }}">التالي</a>{% endif %}
+        </nav>
+    {% endif %}
+{% endblock %}

@@ -63,5 +63,9 @@ class UserAlreadyExistsError(AppError):
 
 class GradeNotFoundError(AppError):
     pass
+
 class GradeAlreadyExistsError(AppError):
+    pass
+
+class EmptySearchError(AppError):
     pass

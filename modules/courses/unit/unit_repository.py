@@ -1,5 +1,6 @@
-from sqlalchemy.orm import Session
+from sqlalchemy.orm import Session , selectinload , lazyload
 
+from modules.courses.course.models import Course
 from modules.courses.unit.models import Unit
 
 
@@ -15,6 +16,7 @@ class UnitRepository:
     ) -> list[Unit]:
         query = (
             self.db.query(Unit)
+            # .options((Unit.lessons))
             .filter(Unit.course_id == course_id, Unit.is_active.is_(True))
             .order_by(Unit.id)
         )
@@ -25,7 +27,7 @@ class UnitRepository:
     def get_unit_by_id(self, unit_id: int) -> Unit | None:
         return (
             self.db.query(Unit)
-            .filter(Unit.id == unit_id, Unit.is_active.is_(True))
+            .filter(Unit.id == unit_id, Unit.is_active.is_(True) , Unit.course.has(Course.is_active.is_(True)),)
             .first()
         )
 

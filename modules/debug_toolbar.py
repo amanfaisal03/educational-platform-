@@ -13,4 +13,7 @@ class ApplicationSQLAlchemyPanel(SQLAlchemyPanel):
 
 
 def show_toolbar(request: Request, settings: DebugToolbarSettings) -> bool:
+    # Upload queries contain binary parameters that the SQL panel cannot serialize.
+    if request.headers.get("content-type", "").lower().startswith("multipart/form-data"):
+        return False
     return request.app.debug and request.url.hostname in (settings.ALLOWED_HOSTS or ())

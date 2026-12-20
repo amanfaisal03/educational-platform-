@@ -70,6 +70,7 @@ def get_lesson_service(
     return LessonService(
         lesson=LessonRepository(db),
         unit=UnitRepository(db),
+        enrollments=UserCourseRepository(db),
     )
 
 

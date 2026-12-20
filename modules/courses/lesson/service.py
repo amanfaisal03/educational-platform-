@@ -5,11 +5,15 @@ from modules.courses.unit.models import Unit
 from modules.exceptions import (
     EmptyTitleError,
     LessonAlreadyExistsError,
-    UnitNotFoundError,
+    UnitNotFoundError, CourseAccessDeniedError,
 )
 from modules.pagination import pagination
+from modules.users.user_course.user_courses_repository import UserCourseRepository
+
+
 class LessonService:
-    def __init__(self, lesson: LessonRepository, unit: UnitRepository):
+    def __init__(self, lesson: LessonRepository, unit: UnitRepository, enrollments : UserCourseRepository):
+        self.enrollments = enrollments
         self.lesson = lesson
         self.unit = unit
 
@@ -32,24 +36,23 @@ class LessonService:
             raise UnitNotFoundError(unit_id)
         return unit
 
-    def get_lessons_by_unit_id_paginated(
-        self,
-        unit_id: int,
-        page: int,
-        per_page: int,
+    def get_student_lessons_paginated(
+        self, unit_id: int, student_id: int, page: int, per_page: int
     ) -> tuple[list[Lesson], int, int]:
-        self.get_unit(unit_id)
+        unit = self.get_unit(unit_id)
+        if self.enrollments.get_active_enrollment(student_id, unit.course_id) is None:
+            raise CourseAccessDeniedError()
+        return self.get_lessons_by_unit_id_paginated(unit_id, page, per_page)
+
+    def get_lessons_by_unit_id_paginated(
+        self, unit_id: int, page: int, per_page: int
+    ) -> tuple[list[Lesson], int, int]:
         total = self.lesson.count_lessons(unit_id)
-        page, total_pages, offset =pagination.calculate_pagination(
-            total, page, per_page
-        )
+        page, total_pages, offset = pagination.calculate_pagination(total, page, per_page)
         lessons = self.lesson.get_lessons_by_unit_id(
-            unit_id,
-            limit=per_page,
-            offset=offset,
+            unit_id, limit=per_page, offset=offset
         )
         return lessons, page, total_pages
-
 
 
 __all__ = ["LessonService"]
