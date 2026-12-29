@@ -4,7 +4,7 @@ import requests
 from confluent_kafka import Consumer, KafkaException
 
 
-TABLES = ["grades", "courses", "units", "lessons"]
+TABLES = ["grades", "courses", "units", "lessons", "users", "materials", "user_courses"]
 
 
 def sync_batch(messages):
@@ -19,6 +19,14 @@ def sync_batch(messages):
         index = message.topic().split(".")[-1]
         delete = event["op"] == "d"
         record = event["before"] if delete else event["after"]
+        if not delete and index == "users":
+            delete = record["is_deleted"]
+            record = {"id": record["id"], "name": record["name"]}
+        elif not delete and index == "materials":
+            record = {
+                "id": record["id"],
+                "title": f'{record["type"]} #{record["id"]} (lesson {record["lesson_id"]})',
+            }
         action = "delete" if delete else "index"
         lines.append(json.dumps({action: {"_index": index, "_id": record["id"]}}))
         if not delete:
@@ -47,7 +55,6 @@ def main():
         "enable.auto.commit": False,
         "topic.metadata.refresh.interval.ms": 10000,
     })
-    # A pattern matches existing topics and picks up new ones as they appear.
     consumer.subscribe([r"^educational\.public\.(" + "|".join(TABLES) + ")$"])
     try:
         while True:

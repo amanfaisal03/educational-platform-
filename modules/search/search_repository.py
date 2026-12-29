@@ -22,6 +22,7 @@ class SearchRepository:
     ):
         return self.db.search(
             index=index,
+            ignore_unavailable=True,
             query=query,
             from_=offset,
             size=limit,
@@ -64,6 +65,11 @@ class SearchRepository:
         if not filters:
             return {"match_none": {}}
         return {"bool": {"should": filters, "minimum_should_match": 1}}
+
+    def get_course_user_ids (self, user_id):
+        return self.session.query(UserCourse.id).filter(UserCourse.user_id == user_id).all()
+
+
 
 
 __all__ = ["SearchRepository"]

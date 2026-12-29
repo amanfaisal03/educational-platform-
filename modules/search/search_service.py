@@ -27,6 +27,8 @@ class SearchService:
             raise PermissionError("Unauthorized role")
 
         indexes = ["grades", "courses", "units", "lessons"]
+        if user.role == "admin":
+            indexes.extend(["users", "materials"])
         search = search.strip()
 
         if not search:
@@ -87,3 +89,7 @@ class SearchService:
             "per_page": per_page,
             "total_pages": total_pages,
         }
+
+
+
+__all__=["SearchService"]
