@@ -16,6 +16,8 @@ class Settings(BaseSettings):
     admin_email: str
     debug_toolbar_enabled: bool = False
     debug_toolbar_allowed_hosts: list[str] = ["127.0.0.1", "localhost"]
+    CONNECTOR_NAME: str = "educational-postgres-connector"
+    CONNECT_URL: str = "http://localhost:8083"
 
     _project_root = Path(__file__).resolve().parent
     _env_file = _project_root / ".env"
